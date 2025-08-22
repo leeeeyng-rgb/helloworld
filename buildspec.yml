@@ -1,0 +1,34 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 18
+      dotnet: 8.0
+    commands:
+      - npm install -g @angular/cli
+  pre_build:
+    commands:
+      - cd hellowordapp
+      - npm install
+      - cd ../HelloWorldAPI
+      - dotnet restore
+  build:
+    commands:
+      # Build Angular
+      - cd ../hellowordapp
+      - ng build --configuration production
+      # Build ASP.NET Core
+      - cd ../HelloWorldAPI
+      - dotnet publish -c Release -o publish
+  post_build:
+    commands:
+      # Sync Angular dist to S3 (frontend)
+      - aws s3 sync ../hellowordapp/dist/ s3://$S3_BUCKET/frontend/ --delete
+      # Sync ASP.NET publish to S3 (backend)
+      - aws s3 sync publish/ s3://$S3_BUCKET/backend/ --delete
+
+artifacts:
+  files:
+    - '**/*'
+  discard-paths: yes
